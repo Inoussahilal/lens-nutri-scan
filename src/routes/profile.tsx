@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { LangToggle } from "@/components/LangToggle";
 import { useStore } from "@/lib/store";
 import { useLanguage } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/profile")({
 function ProfilePage() {
   const { goals, setGoals, entries, bestStreak, startDate, profile, setProfile, isAdmin } = useStore();
   const { t, lang } = useLanguage();
+  const { user, signOut } = useAuth();
 
   const [firstName, setFirstName] = useState(profile.firstName || goals.name);
   const [lastName, setLastName] = useState(profile.lastName);
