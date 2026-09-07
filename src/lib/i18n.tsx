@@ -365,7 +365,23 @@ const fr: Record<TKey, string> = {
   admin_dashboard_btn: "🛡️ Tableau de bord Admin",
   maintenance_title: "Maintenance en cours",
   maintenance_msg: "NutriSnap est momentanément indisponible. Reviens bientôt.",
+  // auth
+  auth_welcome: "Bienvenue sur NutriSnap",
+  auth_sub: "Crée ton compte pour sauvegarder tes repas et tes progrès.",
+  auth_email: "E-mail",
+  auth_password: "Mot de passe",
+  auth_signin: "Se connecter",
+  auth_signup: "Créer un compte",
+  auth_to_signup: "Pas encore de compte ? Crée-le",
+  auth_to_signin: "Déjà un compte ? Connecte-toi",
+  auth_loading: "Patiente…",
+  auth_signed_out: "Déconnecté",
+  auth_signout: "Se déconnecter",
+  auth_account: "Compte",
+  auth_err_fields: "Saisis ton e-mail et ton mot de passe",
+  auth_err_password: "Le mot de passe doit faire au moins 6 caractères",
 };
+
 
 const dicts: Record<Lang, Record<TKey, string>> = { fr, en };
 
