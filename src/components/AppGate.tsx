@@ -31,7 +31,7 @@ export function AppGate({ children }: { children: ReactNode }) {
   // The admin page is never gated
   if (pathname.startsWith("/admin")) return <>{children}</>;
 
-  if (!hydrated) {
+  if (!hydrated || !authReady) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <div className="text-4xl">🥗</div>
@@ -51,6 +51,9 @@ export function AppGate({ children }: { children: ReactNode }) {
 
   // Admins skip onboarding and paywall entirely — straight to the app
   if (isAdmin) return <>{children}</>;
+
+  if (!session) return <AuthScreen />;
+
 
   if (!profile.onboarded) return <Onboarding />;
   if (isPaywalled) return <Paywall />;
