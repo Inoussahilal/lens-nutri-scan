@@ -2,13 +2,18 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useStore } from "@/lib/store";
 import { useLanguage } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { useProfileSync } from "@/lib/useProfileSync";
 import { Onboarding } from "./Onboarding";
 import { Paywall } from "./Paywall";
+import { AuthScreen } from "./AuthScreen";
 import { getAdminSettings } from "@/utils/promoCodes";
 
 export function AppGate({ children }: { children: ReactNode }) {
   const { hydrated, profile, isPaywalled, isAdmin } = useStore();
+  const { session, authReady } = useAuth();
   const { t } = useLanguage();
+  useProfileSync();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [maintenance, setMaintenance] = useState(false);
 
@@ -26,7 +31,7 @@ export function AppGate({ children }: { children: ReactNode }) {
   // The admin page is never gated
   if (pathname.startsWith("/admin")) return <>{children}</>;
 
-  if (!hydrated) {
+  if (!hydrated || !authReady) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <div className="text-4xl">🥗</div>
@@ -46,6 +51,9 @@ export function AppGate({ children }: { children: ReactNode }) {
 
   // Admins skip onboarding and paywall entirely — straight to the app
   if (isAdmin) return <>{children}</>;
+
+  if (!session) return <AuthScreen />;
+
 
   if (!profile.onboarded) return <Onboarding />;
   if (isPaywalled) return <Paywall />;

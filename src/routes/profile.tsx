@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { LangToggle } from "@/components/LangToggle";
 import { useStore } from "@/lib/store";
 import { useLanguage } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/profile")({
 function ProfilePage() {
   const { goals, setGoals, entries, bestStreak, startDate, profile, setProfile, isAdmin } = useStore();
   const { t, lang } = useLanguage();
+  const { user, signOut } = useAuth();
 
   const [firstName, setFirstName] = useState(profile.firstName || goals.name);
   const [lastName, setLastName] = useState(profile.lastName);
@@ -272,7 +274,24 @@ function ProfilePage() {
         </div>
       )}
 
+      {user && (
+        <div className="mt-6 rounded-3xl border border-white/7 bg-white/[0.04] p-4">
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("auth_account")}</div>
+          <div className="mt-1 truncate text-sm font-semibold">{user.email}</div>
+          <button
+            onClick={async () => {
+              await signOut();
+              toast.success(t("auth_signed_out"));
+            }}
+            className="tap mt-3 h-11 w-full rounded-xl border border-white/10 text-sm font-bold"
+          >
+            {t("auth_signout")}
+          </button>
+        </div>
+      )}
+
       <p className="mt-6 text-center text-xs text-muted-foreground">NutriLens · Built with care</p>
+
 
     </AppShell>
   );
