@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
+import { getAdminStats, type AdminStats } from "@/lib/adminStats.functions";
 import {
   ADMIN_PASSWORD,
   createPromoCode,
@@ -120,6 +121,20 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [whatsapp, setWhatsapp] = useState(DEFAULT_WHATSAPP);
   const [banner, setBanner] = useState<string | null>(null);
   const [current, setCurrent] = useState<ReturnType<typeof buildMonthlyRecap> | null>(null);
+  const [live, setLive] = useState<AdminStats | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await getAdminStats({ data: { password: ADMIN_PASSWORD } });
+        if (alive && res.stats) setLive(res.stats);
+      } catch {}
+    };
+    void load();
+    const id = setInterval(load, 30_000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   useEffect(() => {
     ensureMonthlyArchive();
@@ -207,6 +222,19 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             </button>
           </div>
         )}
+
+        {/* Live cloud stats */}
+        <section>
+          <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            🌐 Statistiques en direct {live ? "" : "— chargement…"}
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Card label="👥 Utilisateurs inscrits" value={String(live?.total_users ?? "—")} />
+            <Card label="✨ Abonnés Pro" value={String(live?.subscribers ?? "—")} />
+            <Card label="🆕 Inscrits (30 j)" value={String(live?.new_users_30d ?? "—")} />
+            <Card label="📅 Inscrits aujourd'hui" value={String(live?.new_users_today ?? "—")} />
+          </div>
+        </section>
 
         {/* Stats */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
