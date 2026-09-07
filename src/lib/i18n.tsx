@@ -179,7 +179,23 @@ const en = {
   admin_dashboard_btn: "🛡️ Admin Dashboard",
   maintenance_title: "Maintenance in progress",
   maintenance_msg: "NutriSnap is briefly unavailable. Please come back soon.",
+  // auth
+  auth_welcome: "Welcome to NutriSnap",
+  auth_sub: "Create your account to save your meals and progress.",
+  auth_email: "Email",
+  auth_password: "Password",
+  auth_signin: "Sign in",
+  auth_signup: "Create account",
+  auth_to_signup: "No account yet? Create one",
+  auth_to_signin: "Already have an account? Sign in",
+  auth_loading: "Please wait…",
+  auth_signed_out: "Signed out",
+  auth_signout: "Sign out",
+  auth_account: "Account",
+  auth_err_fields: "Enter your email and password",
+  auth_err_password: "Password must be at least 6 characters",
 };
+
 
 
 export type TKey = keyof typeof en;
