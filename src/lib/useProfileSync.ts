@@ -6,15 +6,17 @@ import { useStore } from "@/lib/store";
 /** Keeps the signed-in user's profile mirrored in the cloud. */
 export function useProfileSync() {
   const { user } = useAuth();
+  const userId = user?.id;
+  const email = user?.email;
   const { hydrated, profile } = useStore();
 
   useEffect(() => {
-    if (!user || !hydrated) return;
+    if (!userId || !hydrated) return;
     const timer = setTimeout(() => {
-      void supabase.from("profiles").upsert(
+      supabase.from("profiles").upsert(
         {
-          id: user.id,
-          email: user.email ?? null,
+          id: userId,
+          email: email ?? null,
           first_name: profile.firstName || "",
           last_name: profile.lastName || "",
           country: profile.country || "",
@@ -24,11 +26,14 @@ export function useProfileSync() {
           is_subscribed: !!profile.isSubscribed,
         },
         { onConflict: "id" },
-      );
+      ).then(({ error }) => {
+        if (error) console.error("profile sync failed", error.message);
+      });
     }, 400);
     return () => clearTimeout(timer);
   }, [
-    user,
+    userId,
+    email,
     hydrated,
     profile.firstName,
     profile.lastName,
