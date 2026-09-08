@@ -1,18 +1,25 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import { Camera, Sparkles, TrendingUp } from "lucide-react";
-import { useStore, type ActivityLevel } from "@/lib/store";
+import { useStore, setPendingOnboarding, type ActivityLevel } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import { LangToggle } from "./LangToggle";
 import { checkPromoCode, saveAppliedPromo, type PromoCode } from "@/utils/promoCodes";
 
-export function Onboarding() {
+export function Onboarding({ signup, onBack }: { signup?: boolean; onBack?: () => void } = {}) {
   const { t } = useLanguage();
   const { completeOnboarding } = useStore();
+  const { signUp } = useAuth();
   const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [calorieGoal, setCalorieGoal] = useState("2000");
   const [activity, setActivity] = useState<ActivityLevel>("moderate");
   const [country, setCountry] = useState("");
@@ -22,6 +29,7 @@ export function Onboarding() {
   const [promoInput, setPromoInput] = useState("");
   const [promoError, setPromoError] = useState<"invalid" | "inactive" | null>(null);
   const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
+
 
   function applyPromo() {
     const res = checkPromoCode(promoInput);
