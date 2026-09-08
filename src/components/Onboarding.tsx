@@ -293,12 +293,19 @@ export function Onboarding({ signup, onBack }: { signup?: boolean; onBack?: () =
         <div className="mt-8">
           <button
             onClick={step === 3 ? finish : next}
-            className="glow-lime tap h-[54px] w-full rounded-2xl bg-primary font-bold text-primary-foreground"
+            disabled={busy}
+            className="glow-lime tap h-[54px] w-full rounded-2xl bg-primary font-bold text-primary-foreground disabled:opacity-60"
           >
-            {step === 0 ? t("get_started") : step < 3 ? t("continue") : t("start_trial")}
+            {busy ? t("auth_loading") : step === 0 ? t("get_started") : step < 3 ? t("continue") : t("start_trial")}
           </button>
           {step === 3 && <p className="mt-3 text-center text-xs text-muted-foreground">{t("no_payment")}</p>}
+          {signup && onBack && (
+            <button onClick={onBack} className="tap mt-4 w-full text-center text-sm font-semibold text-muted-foreground">
+              {t("auth_to_signin")}
+            </button>
+          )}
         </div>
+
       </div>
     </div>
   );
