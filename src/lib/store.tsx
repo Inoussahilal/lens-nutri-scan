@@ -65,6 +65,41 @@ const StoreCtx = createContext<StoreState | null>(null);
 
 const STORAGE_KEY = "nutrilens.v2";
 const PROFILE_KEY = "nutrilens.profile.v1";
+const CURRENT_UID_KEY = "nutrilens.current_uid";
+
+export interface OnboardingPayload {
+  firstName: string;
+  lastName: string;
+  calorieGoal: number;
+  activityLevel: ActivityLevel;
+  country: string;
+}
+
+/** Set just before a signup so the store can apply it once the new user is hydrated. */
+let pendingOnboarding: OnboardingPayload | null = null;
+export function setPendingOnboarding(p: OnboardingPayload | null) {
+  pendingOnboarding = p;
+}
+
+/** Wipes every per-user key so accounts never share data. Admin keys are kept. */
+function clearLocalUserData() {
+  const keys = [
+    STORAGE_KEY,
+    PROFILE_KEY,
+    "nutrilens_is_subscribed",
+    "nutrilens_meal_plan",
+    "nutrilens_user_key",
+    "nutrilens_promo_code",
+    "nutrilens_promo_influencer",
+    "nutrilens_promo_applied",
+    "nutrilens_promo_used",
+    "nutrilens_promo_date",
+  ];
+  try {
+    for (const k of keys) localStorage.removeItem(k);
+  } catch {}
+}
+
 
 export const FREE_SCANS = 10;
 
