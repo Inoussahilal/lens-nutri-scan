@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { isAdminLogged, registerUserSignup } from "@/utils/promoCodes";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snacks";
 
