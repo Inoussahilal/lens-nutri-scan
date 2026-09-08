@@ -1,18 +1,25 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import { Camera, Sparkles, TrendingUp } from "lucide-react";
-import { useStore, type ActivityLevel } from "@/lib/store";
+import { useStore, setPendingOnboarding, type ActivityLevel } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import { LangToggle } from "./LangToggle";
 import { checkPromoCode, saveAppliedPromo, type PromoCode } from "@/utils/promoCodes";
 
-export function Onboarding() {
+export function Onboarding({ signup, onBack }: { signup?: boolean; onBack?: () => void } = {}) {
   const { t } = useLanguage();
   const { completeOnboarding } = useStore();
+  const { signUp } = useAuth();
   const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [calorieGoal, setCalorieGoal] = useState("2000");
   const [activity, setActivity] = useState<ActivityLevel>("moderate");
   const [country, setCountry] = useState("");
@@ -22,6 +29,7 @@ export function Onboarding() {
   const [promoInput, setPromoInput] = useState("");
   const [promoError, setPromoError] = useState<"invalid" | "inactive" | null>(null);
   const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
+
 
   function applyPromo() {
     const res = checkPromoCode(promoInput);
@@ -67,20 +75,48 @@ export function Onboarding() {
         setError(t("required"));
         return;
       }
+      if (signup) {
+        if (!email.trim() || !password) {
+          setError(t("required"));
+          return;
+        }
+        if (password.length < 6) {
+          setError(t("auth_err_password"));
+          return;
+        }
+        if (password !== confirm) {
+          setError(t("auth_err_confirm"));
+          return;
+        }
+      }
       setError(null);
     }
     setStep((s) => s + 1);
   }
 
-  function finish() {
-    completeOnboarding({
+  async function finish() {
+    const payload = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       calorieGoal: Math.max(800, Math.min(8000, Number(calorieGoal) || 2000)),
       activityLevel: activity,
       country: resolvedCountry,
-    });
+    };
+    if (!signup) {
+      completeOnboarding(payload);
+      return;
+    }
+    // Create the account, then the store applies this profile to the fresh user.
+    setBusy(true);
+    setPendingOnboarding(payload);
+    const { error: err } = await signUp(email, password);
+    setBusy(false);
+    if (err) {
+      setPendingOnboarding(null);
+      toast.error(err);
+    }
   }
+
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
@@ -128,6 +164,18 @@ export function Onboarding() {
                 <div className="mt-6 flex flex-col gap-3">
                   <Field value={firstName} onChange={setFirstName} placeholder={t("first_name")} />
                   <Field value={lastName} onChange={setLastName} placeholder={t("last_name")} />
+                  {signup && (
+                    <>
+                      <Field value={email} onChange={setEmail} placeholder={t("auth_email")} type="email" />
+                      <Field value={password} onChange={setPassword} placeholder={t("auth_password")} type="password" />
+                      <Field
+                        value={confirm}
+                        onChange={setConfirm}
+                        placeholder={t("auth_confirm_password")}
+                        type="password"
+                      />
+                    </>
+                  )}
                   <Field
                     value={calorieGoal}
                     onChange={(v) => setCalorieGoal(v.replace(/[^0-9]/g, ""))}
@@ -135,6 +183,7 @@ export function Onboarding() {
                     numeric
                   />
                 </div>
+
                 <div className="mt-3">
                   <div className="flex gap-2">
                     <input
@@ -244,12 +293,19 @@ export function Onboarding() {
         <div className="mt-8">
           <button
             onClick={step === 3 ? finish : next}
-            className="glow-lime tap h-[54px] w-full rounded-2xl bg-primary font-bold text-primary-foreground"
+            disabled={busy}
+            className="glow-lime tap h-[54px] w-full rounded-2xl bg-primary font-bold text-primary-foreground disabled:opacity-60"
           >
-            {step === 0 ? t("get_started") : step < 3 ? t("continue") : t("start_trial")}
+            {busy ? t("auth_loading") : step === 0 ? t("get_started") : step < 3 ? t("continue") : t("start_trial")}
           </button>
           {step === 3 && <p className="mt-3 text-center text-xs text-muted-foreground">{t("no_payment")}</p>}
+          {signup && onBack && (
+            <button onClick={onBack} className="tap mt-4 w-full text-center text-sm font-semibold text-muted-foreground">
+              {t("auth_to_signin")}
+            </button>
+          )}
         </div>
+
       </div>
     </div>
   );
@@ -265,11 +321,12 @@ function Feature({ icon, text }: { icon: React.ReactNode; text: string }) {
 }
 
 function Field({
-  value, onChange, placeholder, numeric,
-}: { value: string; onChange: (v: string) => void; placeholder: string; numeric?: boolean }) {
+  value, onChange, placeholder, numeric, type,
+}: { value: string; onChange: (v: string) => void; placeholder: string; numeric?: boolean; type?: string }) {
   return (
     <input
       value={value}
+      type={type ?? "text"}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       inputMode={numeric ? "numeric" : "text"}

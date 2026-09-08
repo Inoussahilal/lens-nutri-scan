@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { isAdminLogged, registerUserSignup } from "@/utils/promoCodes";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snacks";
 
@@ -63,6 +65,41 @@ const StoreCtx = createContext<StoreState | null>(null);
 
 const STORAGE_KEY = "nutrilens.v2";
 const PROFILE_KEY = "nutrilens.profile.v1";
+const CURRENT_UID_KEY = "nutrilens.current_uid";
+
+export interface OnboardingPayload {
+  firstName: string;
+  lastName: string;
+  calorieGoal: number;
+  activityLevel: ActivityLevel;
+  country: string;
+}
+
+/** Set just before a signup so the store can apply it once the new user is hydrated. */
+let pendingOnboarding: OnboardingPayload | null = null;
+export function setPendingOnboarding(p: OnboardingPayload | null) {
+  pendingOnboarding = p;
+}
+
+/** Wipes every per-user key so accounts never share data. Admin keys are kept. */
+function clearLocalUserData() {
+  const keys = [
+    STORAGE_KEY,
+    PROFILE_KEY,
+    "nutrilens_is_subscribed",
+    "nutrilens_meal_plan",
+    "nutrilens_user_key",
+    "nutrilens_promo_code",
+    "nutrilens_promo_influencer",
+    "nutrilens_promo_applied",
+    "nutrilens_promo_used",
+    "nutrilens_promo_date",
+  ];
+  try {
+    for (const k of keys) localStorage.removeItem(k);
+  } catch {}
+}
+
 
 export const FREE_SCANS = 10;
 
@@ -131,16 +168,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const { user, authReady } = useAuth();
+  const uid = user?.id ?? null;
+
   useEffect(() => {
-    // Always read fresh from localStorage; never fall back to demo data.
+    if (!authReady) return;
+    let cancelled = false;
+    setHydrated(false);
+
+    // A different account (or a sign-out) must never inherit the previous data.
+    try {
+      const prev = localStorage.getItem(CURRENT_UID_KEY);
+      if (prev !== (uid ?? "")) {
+        clearLocalUserData();
+        localStorage.setItem(CURRENT_UID_KEY, uid ?? "");
+      }
+    } catch {}
+
+    let base: Profile = { ...defaultProfile };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.entries)) setEntries(parsed.entries);
-        if (parsed.goals) setGoalsState({ ...defaultGoals, ...parsed.goals });
-        if (typeof parsed.bestStreak === "number") setBestStreakState(parsed.bestStreak);
-        if (typeof parsed.startDate === "number") setStartDate(parsed.startDate);
+        setEntries(Array.isArray(parsed.entries) ? parsed.entries : []);
+        setGoalsState(parsed.goals ? { ...defaultGoals, ...parsed.goals } : defaultGoals);
+        setBestStreakState(typeof parsed.bestStreak === "number" ? parsed.bestStreak : 0);
+        setStartDate(typeof parsed.startDate === "number" ? parsed.startDate : Date.now());
       } else {
         setEntries([]);
         setGoalsState(defaultGoals);
@@ -150,10 +203,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch {}
     try {
       const rawP = localStorage.getItem(PROFILE_KEY);
-      const base = rawP ? { ...defaultProfile, ...JSON.parse(rawP) } : { ...defaultProfile };
-      // Subscription status survives a data reset
+      base = rawP ? { ...defaultProfile, ...JSON.parse(rawP) } : { ...defaultProfile };
       if (localStorage.getItem("nutrilens_is_subscribed") === "true") base.isSubscribed = true;
-      // Authenticated admins get a pre-filled profile and skip onboarding
       if (isAdminLogged()) {
         if (!base.firstName) base.firstName = "Hilal";
         if (!base.lastName) base.lastName = "INOUSSA";
@@ -161,10 +212,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!base.activityLevel) base.activityLevel = "active";
         base.onboarded = true;
       }
-      setProfileState(base);
     } catch {}
-    setHydrated(true);
-  }, []);
+
+    if (!uid) {
+      setProfileState(base);
+      setHydrated(true);
+      return;
+    }
+
+    // Signed in: the cloud profile is the source of truth for this account.
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", uid)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data && (data.first_name || data.country)) {
+          base = {
+            ...base,
+            onboarded: true,
+            firstName: data.first_name || "",
+            lastName: data.last_name || "",
+            country: data.country || "",
+            calorieGoal: data.calorie_goal || base.calorieGoal,
+            activityLevel: (data.activity_level as ActivityLevel) || base.activityLevel,
+            freeScansUsed: data.free_scans_used ?? 0,
+            isSubscribed: !!data.is_subscribed || base.isSubscribed,
+          };
+        } else if (pendingOnboarding) {
+          const p = pendingOnboarding;
+          pendingOnboarding = null;
+          base = { ...base, ...p, onboarded: true };
+          setGoalsState((g) => ({ ...g, name: p.firstName, calories: p.calorieGoal }));
+          registerUserSignup();
+        } else {
+          base = { ...defaultProfile };
+        }
+        setProfileState(base);
+        setHydrated(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, uid]);
+
 
 
   // If admin logs in after hydration, ensure the admin profile is onboarded

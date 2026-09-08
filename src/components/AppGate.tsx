@@ -16,6 +16,11 @@ export function AppGate({ children }: { children: ReactNode }) {
   useProfileSync();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [maintenance, setMaintenance] = useState(false);
+  const [signupFlow, setSignupFlow] = useState(false);
+
+  useEffect(() => {
+    if (session) setSignupFlow(false);
+  }, [session]);
 
   useEffect(() => {
     const sync = () => setMaintenance(getAdminSettings().maintenance);
@@ -52,8 +57,13 @@ export function AppGate({ children }: { children: ReactNode }) {
   // Admins skip onboarding and paywall entirely — straight to the app
   if (isAdmin) return <>{children}</>;
 
-  if (!session) return <AuthScreen />;
-
+  if (!session) {
+    return signupFlow ? (
+      <Onboarding signup onBack={() => setSignupFlow(false)} />
+    ) : (
+      <AuthScreen onCreateAccount={() => setSignupFlow(true)} />
+    );
+  }
 
   if (!profile.onboarded) return <Onboarding />;
   if (isPaywalled) return <Paywall />;
