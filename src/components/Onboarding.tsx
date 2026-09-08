@@ -164,6 +164,18 @@ export function Onboarding({ signup, onBack }: { signup?: boolean; onBack?: () =
                 <div className="mt-6 flex flex-col gap-3">
                   <Field value={firstName} onChange={setFirstName} placeholder={t("first_name")} />
                   <Field value={lastName} onChange={setLastName} placeholder={t("last_name")} />
+                  {signup && (
+                    <>
+                      <Field value={email} onChange={setEmail} placeholder={t("auth_email")} type="email" />
+                      <Field value={password} onChange={setPassword} placeholder={t("auth_password")} type="password" />
+                      <Field
+                        value={confirm}
+                        onChange={setConfirm}
+                        placeholder={t("auth_confirm_password")}
+                        type="password"
+                      />
+                    </>
+                  )}
                   <Field
                     value={calorieGoal}
                     onChange={(v) => setCalorieGoal(v.replace(/[^0-9]/g, ""))}
@@ -171,6 +183,7 @@ export function Onboarding({ signup, onBack }: { signup?: boolean; onBack?: () =
                     numeric
                   />
                 </div>
+
                 <div className="mt-3">
                   <div className="flex gap-2">
                     <input
