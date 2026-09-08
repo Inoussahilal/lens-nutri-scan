@@ -385,6 +385,11 @@ const fr: Record<TKey, string> = {
   auth_account: "Compte",
   auth_err_fields: "Saisis ton e-mail et ton mot de passe",
   auth_err_password: "Le mot de passe doit faire au moins 6 caractères",
+  auth_err_email: "Saisis d'abord ton e-mail",
+  auth_err_confirm: "Les mots de passe ne correspondent pas",
+  auth_confirm_password: "Confirme le mot de passe",
+  auth_forgot: "Mot de passe oublié ?",
+  auth_reset_sent: "Lien de réinitialisation envoyé — vérifie ta boîte mail",
 };
 
 
