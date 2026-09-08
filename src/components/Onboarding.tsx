@@ -314,11 +314,12 @@ function Feature({ icon, text }: { icon: React.ReactNode; text: string }) {
 }
 
 function Field({
-  value, onChange, placeholder, numeric,
-}: { value: string; onChange: (v: string) => void; placeholder: string; numeric?: boolean }) {
+  value, onChange, placeholder, numeric, type,
+}: { value: string; onChange: (v: string) => void; placeholder: string; numeric?: boolean; type?: string }) {
   return (
     <input
       value={value}
+      type={type ?? "text"}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       inputMode={numeric ? "numeric" : "text"}
