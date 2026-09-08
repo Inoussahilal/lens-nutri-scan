@@ -194,6 +194,11 @@ const en = {
   auth_account: "Account",
   auth_err_fields: "Enter your email and password",
   auth_err_password: "Password must be at least 6 characters",
+  auth_err_email: "Enter your email first",
+  auth_err_confirm: "Passwords do not match",
+  auth_confirm_password: "Confirm password",
+  auth_forgot: "Forgot password?",
+  auth_reset_sent: "Reset link sent — check your inbox",
 };
 
 
