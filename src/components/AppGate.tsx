@@ -52,8 +52,13 @@ export function AppGate({ children }: { children: ReactNode }) {
   // Admins skip onboarding and paywall entirely — straight to the app
   if (isAdmin) return <>{children}</>;
 
-  if (!session) return <AuthScreen />;
-
+  if (!session) {
+    return signupFlow ? (
+      <Onboarding signup onBack={() => setSignupFlow(false)} />
+    ) : (
+      <AuthScreen onCreateAccount={() => setSignupFlow(true)} />
+    );
+  }
 
   if (!profile.onboarded) return <Onboarding />;
   if (isPaywalled) return <Paywall />;
