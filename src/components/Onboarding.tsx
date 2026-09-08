@@ -75,20 +75,48 @@ export function Onboarding({ signup, onBack }: { signup?: boolean; onBack?: () =
         setError(t("required"));
         return;
       }
+      if (signup) {
+        if (!email.trim() || !password) {
+          setError(t("required"));
+          return;
+        }
+        if (password.length < 6) {
+          setError(t("auth_err_password"));
+          return;
+        }
+        if (password !== confirm) {
+          setError(t("auth_err_confirm"));
+          return;
+        }
+      }
       setError(null);
     }
     setStep((s) => s + 1);
   }
 
-  function finish() {
-    completeOnboarding({
+  async function finish() {
+    const payload = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       calorieGoal: Math.max(800, Math.min(8000, Number(calorieGoal) || 2000)),
       activityLevel: activity,
       country: resolvedCountry,
-    });
+    };
+    if (!signup) {
+      completeOnboarding(payload);
+      return;
+    }
+    // Create the account, then the store applies this profile to the fresh user.
+    setBusy(true);
+    setPendingOnboarding(payload);
+    const { error: err } = await signUp(email, password);
+    setBusy(false);
+    if (err) {
+      setPendingOnboarding(null);
+      toast.error(err);
+    }
   }
+
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
