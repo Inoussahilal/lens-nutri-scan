@@ -16,6 +16,11 @@ export function AppGate({ children }: { children: ReactNode }) {
   useProfileSync();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [maintenance, setMaintenance] = useState(false);
+  const [signupFlow, setSignupFlow] = useState(false);
+
+  useEffect(() => {
+    if (session) setSignupFlow(false);
+  }, [session]);
 
   useEffect(() => {
     const sync = () => setMaintenance(getAdminSettings().maintenance);
