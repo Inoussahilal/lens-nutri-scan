@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import { LangToggle } from "./LangToggle";
 
-export function AuthScreen() {
+export function AuthScreen({ onCreateAccount }: { onCreateAccount: () => void }) {
   const { t } = useLanguage();
-  const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<"signup" | "signin">("signup");
+  const { signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -15,11 +15,19 @@ export function AuthScreen() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim() || !password) return toast.error(t("auth_err_fields"));
-    if (password.length < 6) return toast.error(t("auth_err_password"));
     setBusy(true);
-    const { error } = mode === "signup" ? await signUp(email, password) : await signIn(email, password);
+    const { error } = await signIn(email, password);
     setBusy(false);
     if (error) toast.error(error);
+  }
+
+  async function forgot() {
+    if (!email.trim()) return toast.error(t("auth_err_email"));
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) toast.error(error.message);
+    else toast.success(t("auth_reset_sent"));
   }
 
   return (
@@ -46,7 +54,7 @@ export function AuthScreen() {
             />
             <input
               type="password"
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t("auth_password")}
@@ -57,15 +65,15 @@ export function AuthScreen() {
               disabled={busy}
               className="glow-lime tap mt-2 h-[54px] w-full rounded-2xl bg-primary font-bold text-primary-foreground disabled:opacity-60"
             >
-              {busy ? t("auth_loading") : mode === "signup" ? t("auth_signup") : t("auth_signin")}
+              {busy ? t("auth_loading") : t("auth_signin")}
             </button>
           </form>
 
-          <button
-            onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-            className="tap mt-5 text-center text-sm font-semibold text-primary"
-          >
-            {mode === "signup" ? t("auth_to_signin") : t("auth_to_signup")}
+          <button onClick={onCreateAccount} className="tap mt-5 text-center text-sm font-semibold text-primary">
+            {t("auth_signup")}
+          </button>
+          <button onClick={forgot} className="tap mt-3 text-center text-sm text-muted-foreground">
+            {t("auth_forgot")}
           </button>
         </div>
       </div>
