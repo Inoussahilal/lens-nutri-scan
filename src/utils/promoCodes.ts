@@ -221,7 +221,12 @@ export function isAdminLogged(): boolean {
   try {
     if (localStorage.getItem(ADMIN_LOGGED_KEY) !== "true") return false;
     const started = Number(localStorage.getItem(ADMIN_SESSION_KEY) || 0);
-    if (!started || Date.now() - started > ADMIN_SESSION_MAX_AGE) {
+    if (!started) {
+      // Flag set without a timestamp (older session) — start the clock now.
+      localStorage.setItem(ADMIN_SESSION_KEY, String(Date.now()));
+      return true;
+    }
+    if (Date.now() - started > ADMIN_SESSION_MAX_AGE) {
       localStorage.removeItem(ADMIN_LOGGED_KEY);
       localStorage.removeItem(ADMIN_SESSION_KEY);
       return false;
@@ -231,6 +236,7 @@ export function isAdminLogged(): boolean {
     return false;
   }
 }
+
 
 export function setAdminLogged(v: boolean) {
   try {
