@@ -2,7 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
-import { getAdminStats, type AdminStats } from "@/lib/adminStats.functions";
+import { useLanguage } from "@/lib/i18n";
+import {
+  getAdminStats,
+  listAdminUsers,
+  deleteAdminUser,
+  grantAdminPro,
+  purgeTestAccounts,
+  type AdminStats,
+  type AdminUser,
+} from "@/lib/adminStats.functions";
 import {
   ADMIN_PASSWORD,
   createPromoCode,
@@ -24,6 +33,7 @@ import {
   pendingRecapMonth,
   dismissRecapBanner,
   type PromoCode,
+  resetLocalTestData,
   type SubscriptionLogEntry,
 } from "@/utils/promoCodes";
 
@@ -377,6 +387,10 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           </button>
         </section>
 
+        <UsersSection />
+
+        <DangerZone />
+
         {/* Access the app */}
         <Link
           to="/"
@@ -507,5 +521,355 @@ function Card({ label, value }: { label: string; value: string }) {
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="mt-1 font-display text-xl font-bold tabular-nums">{value}</div>
     </div>
+  );
+}
+
+/* ---------------- User management ---------------- */
+
+const PAGE_SIZE = 10;
+
+function UsersSection() {
+  const { lang } = useLanguage();
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
+  const [detail, setDetail] = useState<AdminUser | null>(null);
+  const [confirmDel, setConfirmDel] = useState<AdminUser | null>(null);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const res = await listAdminUsers({ data: { password: ADMIN_PASSWORD } });
+      if (res.error) toast.error(res.error);
+      else setUsers(res.users);
+    } catch {
+      toast.error("Erreur de chargement");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return users;
+    return users.filter((u) =>
+      `${u.first_name} ${u.last_name} ${u.email ?? ""}`.toLowerCase().includes(s),
+    );
+  }, [users, q]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const rows = filtered.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
+
+  async function remove(u: AdminUser) {
+    setConfirmDel(null);
+    const res = await deleteAdminUser({ data: { password: ADMIN_PASSWORD, userId: u.id } });
+    if (res.ok) {
+      toast.success("✅ Compte supprimé");
+      void load();
+    } else {
+      toast.error(res.error ?? "Erreur");
+    }
+  }
+
+  async function gift(u: AdminUser) {
+    const res = await grantAdminPro({ data: { password: ADMIN_PASSWORD, userId: u.id } });
+    if (res.ok) {
+      toast.success(
+        lang === "fr"
+          ? `✅ Abonnement Pro offert à ${u.first_name || u.email}`
+          : `✅ Pro subscription granted to ${u.first_name || u.email}`,
+      );
+      void load();
+    } else {
+      toast.error(res.error ?? "Erreur");
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-white/7 bg-white/[0.04] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-base font-semibold">👥 Gestion des utilisateurs</h2>
+        <button
+          onClick={() => void load()}
+          className="tap rounded-xl bg-surface px-3 py-2 text-xs font-semibold"
+        >
+          {loading ? "…" : "🔄 Actualiser"}
+        </button>
+      </div>
+
+      <input
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setPage(0);
+        }}
+        placeholder="Rechercher par nom ou email"
+        className="mt-3 h-11 w-full rounded-xl border border-white/10 bg-surface px-3 text-sm outline-none"
+      />
+
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="text-muted-foreground">
+            <tr>
+              <th className="py-2 pr-3">#</th>
+              <th className="py-2 pr-3">Prénom</th>
+              <th className="py-2 pr-3">Nom</th>
+              <th className="py-2 pr-3">Email</th>
+              <th className="py-2 pr-3">Pays</th>
+              <th className="py-2 pr-3">Abonnement</th>
+              <th className="py-2 pr-3">Scans</th>
+              <th className="py-2 pr-3">Inscription</th>
+              <th className="py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr className="border-t border-white/5">
+                <td colSpan={9} className="py-3 text-muted-foreground">
+                  Aucun utilisateur.
+                </td>
+              </tr>
+            ) : (
+              rows.map((u, i) => (
+                <tr key={u.id} className="border-t border-white/5">
+                  <td className="py-2 pr-3 tabular-nums">{current * PAGE_SIZE + i + 1}</td>
+                  <td className="py-2 pr-3">{u.first_name || "—"}</td>
+                  <td className="py-2 pr-3">{u.last_name || "—"}</td>
+                  <td className="py-2 pr-3 text-muted-foreground">{u.email || "—"}</td>
+                  <td className="py-2 pr-3 text-muted-foreground">{u.country || "—"}</td>
+                  <td className="py-2 pr-3">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        u.is_subscribed ? "bg-primary/20 text-primary" : "bg-white/10 text-muted-foreground"
+                      }`}
+                    >
+                      {u.is_subscribed ? "Pro" : "Gratuit"}
+                    </span>
+                  </td>
+                  <td className="py-2 pr-3 tabular-nums">{u.free_scans_used}</td>
+                  <td className="py-2 pr-3 text-muted-foreground">
+                    {new Date(u.created_at).toLocaleDateString("fr-FR")}
+                  </td>
+                  <td className="py-2">
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={() => setDetail(u)}
+                        className="tap rounded-lg bg-surface px-2 py-1 text-[10px] font-semibold"
+                      >
+                        👁️ Voir
+                      </button>
+                      <button
+                        onClick={() => void gift(u)}
+                        className="tap rounded-lg bg-primary px-2 py-1 text-[10px] font-bold text-primary-foreground"
+                      >
+                        ⭐ Offrir Pro
+                      </button>
+                      <button
+                        onClick={() => setConfirmDel(u)}
+                        className="tap rounded-lg px-2 py-1 text-[10px] font-bold text-white"
+                        style={{ background: "#FF6B6B" }}
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between text-xs">
+        <button
+          disabled={current === 0}
+          onClick={() => setPage(current - 1)}
+          className="tap rounded-lg bg-surface px-3 py-1.5 font-semibold disabled:opacity-40"
+        >
+          ← Précédent
+        </button>
+        <span className="text-muted-foreground">
+          Page {current + 1} / {pages} · {filtered.length} utilisateur(s)
+        </span>
+        <button
+          disabled={current >= pages - 1}
+          onClick={() => setPage(current + 1)}
+          className="tap rounded-lg bg-surface px-3 py-1.5 font-semibold disabled:opacity-40"
+        >
+          Suivant →
+        </button>
+      </div>
+
+      {detail && (
+        <Modal onClose={() => setDetail(null)} title="Détails utilisateur">
+          <ul className="flex flex-col gap-2 text-xs">
+            <Row label="Prénom" value={detail.first_name || "—"} />
+            <Row label="Nom" value={detail.last_name || "—"} />
+            <Row label="Email" value={detail.email || "—"} />
+            <Row label="Pays" value={detail.country || "—"} />
+            <Row label="Objectif calorique" value={`${detail.calorie_goal} kcal`} />
+            <Row label="Niveau d'activité" value={detail.activity_level || "—"} />
+            <Row label="Abonnement" value={detail.is_subscribed ? "Pro" : "Gratuit"} />
+            <Row label="Code promo utilisé" value={"—"} />
+            <Row label="Scans utilisés" value={String(detail.free_scans_used)} />
+            <Row
+              label="Date d'inscription"
+              value={new Date(detail.created_at).toLocaleString("fr-FR")}
+            />
+          </ul>
+        </Modal>
+      )}
+
+      {confirmDel && (
+        <Modal onClose={() => setConfirmDel(null)} title="Confirmation">
+          <p className="text-sm text-muted-foreground">
+            {lang === "fr"
+              ? `Supprimer le compte de ${confirmDel.first_name} ${confirmDel.last_name} ? Toutes ses données seront perdues.`
+              : `Delete ${confirmDel.first_name} ${confirmDel.last_name}'s account? All their data will be lost.`}
+          </p>
+          <div className="mt-4 flex gap-2">
+            <button
+              onClick={() => setConfirmDel(null)}
+              className="tap h-11 flex-1 rounded-xl bg-surface text-sm font-bold"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={() => void remove(confirmDel)}
+              className="tap h-11 flex-1 rounded-xl text-sm font-bold text-white"
+              style={{ background: "#FF6B6B" }}
+            >
+              Supprimer
+            </button>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </li>
+  );
+}
+
+function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl border border-white/10 bg-background p-5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-base font-semibold">{title}</h3>
+          <button onClick={onClose} aria-label="Fermer" className="tap rounded-full bg-white/10 px-2.5 py-1 text-xs">
+            ✕
+          </button>
+        </div>
+        <div className="mt-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Danger zone ---------------- */
+
+function DangerZone() {
+  const { lang } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function purge() {
+    setBusy(true);
+    try {
+      const res = await purgeTestAccounts({ data: { password: ADMIN_PASSWORD } });
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      resetLocalTestData();
+      setOpen(false);
+      setWord("");
+      toast.success(
+        lang === "fr"
+          ? "✅ Tous les comptes test ont été supprimés"
+          : "✅ All test accounts have been deleted",
+      );
+    } catch {
+      toast.error("Erreur");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl p-4" style={{ border: "1px solid rgba(255,107,107,0.45)" }}>
+      <h2 className="font-display text-base font-semibold" style={{ color: "#FF6B6B" }}>
+        ⚠️ Danger Zone
+      </h2>
+      {!open ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="tap mt-3 h-12 w-full rounded-xl text-sm font-bold text-white"
+          style={{ background: "#FF6B6B" }}
+        >
+          🗑️ Supprimer tous les comptes test
+        </button>
+      ) : (
+        <div className="mt-3">
+          <p className="text-xs text-muted-foreground">
+            Tape <span className="font-bold text-foreground">CONFIRMER</span> pour continuer. Cette
+            action est irréversible.
+          </p>
+          <input
+            value={word}
+            onChange={(e) => setWord(e.target.value)}
+            placeholder="CONFIRMER"
+            className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-surface px-3 text-sm outline-none"
+          />
+          <div className="mt-3 flex gap-2">
+            <button
+              onClick={() => {
+                setOpen(false);
+                setWord("");
+              }}
+              className="tap h-11 flex-1 rounded-xl bg-surface text-sm font-bold"
+            >
+              Annuler
+            </button>
+            <button
+              disabled={word.trim().toUpperCase() !== "CONFIRMER" || busy}
+              onClick={() => void purge()}
+              className="tap h-11 flex-1 rounded-xl text-sm font-bold text-white disabled:opacity-40"
+              style={{ background: "#FF6B6B" }}
+            >
+              {busy ? "…" : "Supprimer"}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
