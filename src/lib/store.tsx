@@ -345,7 +345,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loggedDays,
       startDate: startDate || Date.now(),
       hydrated,
-      profile,
+      profile: effProfile,
+
       setProfile: (p) => setProfileState((prev) => ({ ...prev, ...p })),
       completeOnboarding: (p) => {
         setProfileState((prev) => ({
