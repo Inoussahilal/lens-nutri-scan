@@ -387,6 +387,10 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           </button>
         </section>
 
+        <UsersSection />
+
+        <DangerZone />
+
         {/* Access the app */}
         <Link
           to="/"
