@@ -495,3 +495,13 @@ export function pendingRecapMonth(): string | null {
 export function dismissRecapBanner(month: string) {
   write(RECAP_DISMISS_KEY, month);
 }
+
+/** Danger zone: wipe local test data (subscriptions log + promo usage stats). */
+export function resetLocalTestData() {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(LOG_KEY);
+    localStorage.removeItem(STATS_KEY);
+    window.dispatchEvent(new Event("nutrilens-admin-change"));
+  } catch {}
+}
