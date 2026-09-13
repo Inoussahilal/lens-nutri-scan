@@ -301,14 +301,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [profile, hydrated]);
 
   const value = useMemo<StoreState>(() => {
+    // Admins always get a complete, unlimited profile.
+    const effProfile: Profile = isAdmin
+      ? {
+          ...profile,
+          onboarded: true,
+          firstName: profile.firstName || "Hilal",
+          lastName: profile.lastName || "INOUSSA",
+          calorieGoal: profile.calorieGoal || 2500,
+          isSubscribed: true,
+          freeScansUsed: 0,
+        }
+      : profile;
     const loggedDays = new Set(entries.map((e) => dayKey(e.loggedAt)));
-    const freeScansLeft = Math.max(0, FREE_SCANS - (profile.freeScansUsed || 0));
-    const isPaywalled = profile.onboarded && !profile.isSubscribed && !isAdmin && freeScansLeft <= 0;
+    const freeScansLeft = Math.max(0, FREE_SCANS - (effProfile.freeScansUsed || 0));
+    const isPaywalled = effProfile.onboarded && !effProfile.isSubscribed && !isAdmin && freeScansLeft <= 0;
 
     // Profile is the source of truth for the user's name and calorie goal
-    const mergedGoals: Goals = profile.onboarded
-      ? { ...goals, name: profile.firstName || goals.name, calories: profile.calorieGoal }
+    const mergedGoals: Goals = effProfile.onboarded
+      ? { ...goals, name: effProfile.firstName || goals.name, calories: effProfile.calorieGoal }
       : goals;
+
 
     return {
       entries,
