@@ -274,7 +274,30 @@ function ProfilePage() {
         </div>
       )}
 
+      {isAdmin && (
+        <div className="mt-6 rounded-3xl border p-4" style={{ borderColor: "var(--color-primary)" }}>
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Admin</div>
+          <button
+            onClick={() => navigate({ to: "/admin" })}
+            className="tap mt-3 h-11 w-full rounded-xl border border-primary bg-surface text-sm font-bold text-primary"
+          >
+            🛡️ Tableau de bord Admin
+          </button>
+          <button
+            onClick={() => {
+              setAdminLogged(false);
+              window.location.replace(window.location.origin + "/admin");
+            }}
+            className="tap mt-3 h-11 w-full rounded-xl border text-sm font-bold"
+            style={{ borderColor: "#FF6B6B", color: "#FF6B6B" }}
+          >
+            🚪 Se déconnecter (Admin)
+          </button>
+        </div>
+      )}
+
       {user && (
+
         <div className="mt-6 rounded-3xl border border-white/7 bg-white/[0.04] p-4">
           <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("auth_account")}</div>
           <div className="mt-1 truncate text-sm font-semibold">{user.email}</div>
