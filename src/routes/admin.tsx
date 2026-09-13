@@ -2,7 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/store";
-import { getAdminStats, type AdminStats } from "@/lib/adminStats.functions";
+import { useLanguage } from "@/lib/i18n";
+import {
+  getAdminStats,
+  listAdminUsers,
+  deleteAdminUser,
+  grantAdminPro,
+  purgeTestAccounts,
+  type AdminStats,
+  type AdminUser,
+} from "@/lib/adminStats.functions";
 import {
   ADMIN_PASSWORD,
   createPromoCode,
