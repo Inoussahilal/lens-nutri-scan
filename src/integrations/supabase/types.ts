@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -28,6 +28,7 @@ export type Database = {
           last_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activity_level?: string
           calorie_goal?: number
@@ -62,7 +63,7 @@ export type Database = {
     }
     Functions: {
       app_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           new_users_30d: number
           new_users_today: number
