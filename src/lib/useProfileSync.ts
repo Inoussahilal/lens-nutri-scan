@@ -8,10 +8,10 @@ export function useProfileSync() {
   const { user } = useAuth();
   const userId = user?.id;
   const email = user?.email;
-  const { hydrated, profile } = useStore();
+  const { hydrated, profile, isAdmin } = useStore();
 
   useEffect(() => {
-    if (!userId || !hydrated) return;
+    if (isAdmin || !userId || !hydrated) return;
     const timer = setTimeout(() => {
       supabase.from("profiles").upsert(
         {
@@ -35,6 +35,7 @@ export function useProfileSync() {
     userId,
     email,
     hydrated,
+    isAdmin,
     profile.firstName,
     profile.lastName,
     profile.country,

@@ -36,6 +36,9 @@ export function AppGate({ children }: { children: ReactNode }) {
   // The admin page is never gated
   if (pathname.startsWith("/admin")) return <>{children}</>;
 
+  // A local admin session must not wait for customer authentication or profile sync.
+  if (isAdmin) return <>{children}</>;
+
   if (!hydrated || !authReady) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
@@ -53,9 +56,6 @@ export function AppGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-
-  // Admins skip onboarding and paywall entirely — straight to the app
-  if (isAdmin) return <>{children}</>;
 
   if (!session) {
     return signupFlow ? (

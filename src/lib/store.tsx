@@ -172,14 +172,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const uid = user?.id ?? null;
 
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady && !isAdmin) return;
     let cancelled = false;
     setHydrated(false);
 
     // A different account (or a sign-out) must never inherit the previous data.
     try {
       const prev = localStorage.getItem(CURRENT_UID_KEY);
-      if (prev !== (uid ?? "")) {
+      if (!isAdmin && prev !== (uid ?? "")) {
         clearLocalUserData();
         localStorage.setItem(CURRENT_UID_KEY, uid ?? "");
       }
@@ -214,7 +214,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     } catch {}
 
-    if (!uid) {
+    if (!uid || isAdmin) {
       setProfileState(base);
       setHydrated(true);
       return;
@@ -256,7 +256,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [authReady, uid]);
+  }, [authReady, uid, isAdmin]);
 
 
 
